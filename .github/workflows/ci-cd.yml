@@ -17,14 +17,24 @@ permissions:
 jobs:
   build-test-publish:
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: Ecommerce-Java-Project
     
     steps:
       # 1️⃣ Checkout code
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      # 1.1️⃣ Detect project directory dynamically
+      - name: Detect project directory
+        run: |
+          if [ -d Ecommerce-Java-Project ]; then
+            echo "Detected project directory: Ecommerce-Java-Project"
+            echo "PROJECT_DIR=Ecommerce-Java-Project" >> $GITHUB_ENV
+          else
+            PROJ_DIR=$(dirname $(git ls-files | grep -E 'pom.xml$' | head -n1))
+            if [ -z "$PROJ_DIR" ]; then PROJ_DIR=.; fi
+            echo "Detected project directory: $PROJ_DIR"
+            echo "PROJECT_DIR=$PROJ_DIR" >> $GITHUB_ENV
+          fi
 
       # 2️⃣ Setup JDK 17
       - name: Set up JDK 17
@@ -44,10 +54,12 @@ jobs:
       # 4️⃣ Build with Maven
       - name: Build with Maven
         run: mvn clean package -DskipTests
+        working-directory: ${{ env.PROJECT_DIR }}
 
       # 5️⃣ Run unit tests
       - name: Run unit tests
         run: mvn test
+        working-directory: ${{ env.PROJECT_DIR }}
 
       # 6️⃣ Login to GitHub Container Registry
       - name: Log in to GHCR
@@ -72,6 +84,7 @@ jobs:
           
           echo "IMAGE=$IMAGE" >> $GITHUB_ENV
           echo "LATEST_IMAGE=$LATEST_IMAGE" >> $GITHUB_ENV
+        working-directory: ${{ env.PROJECT_DIR }}
 
       # 8️⃣ (Using built-in Docker Compose v2)
       - name: Show Docker versions
@@ -95,6 +108,7 @@ jobs:
           APP_PORT=8080
           COMPOSE_PROJECT_NAME=shopmate-ci-test
           EOF
+        working-directory: ${{ env.PROJECT_DIR }}
 
       # 🔟 Run Integration Tests with Docker Compose
       - name: Run Integration Tests
@@ -128,6 +142,7 @@ jobs:
           curl -fsS http://localhost:8080/checkout.jsp || (echo "❌ /checkout.jsp failed" && exit 1)
           
           echo "🎉 Integration tests passed!"
+        working-directory: ${{ env.PROJECT_DIR }}
 
       # 1️⃣1️⃣ Cleanup test environment
       - name: Cleanup test environment
@@ -136,6 +151,7 @@ jobs:
           echo "🧹 Cleaning up test environment..."
           docker compose -f docker-compose.test.yml --env-file .env.test down -v || true
           docker system prune -f || true
+        working-directory: ${{ env.PROJECT_DIR }}
 
       # 1️⃣2️⃣ Show deployment info
       - name: Show deployment info
