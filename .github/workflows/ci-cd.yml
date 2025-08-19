@@ -2,9 +2,9 @@ name: CI/CD Pipeline
 
 on:
   push:
-    branches: [ cloud-deploy ]
+    branches: [ main, cloud-deploy ]
   pull_request:
-    branches: [ cloud-deploy ]
+    branches: [ main, cloud-deploy ]
 
 env:
   REGISTRY: ghcr.io
