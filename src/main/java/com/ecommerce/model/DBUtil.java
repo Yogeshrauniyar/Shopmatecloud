@@ -7,10 +7,18 @@ import java.sql.SQLException;
 
 public class DBUtil {
 
-    // Database credentials
-    private static final String URL = "jdbc:mysql://localhost:3306/ecommerce"; // Change the DB name if necessary
-    private static final String USER = "root"; // Your DB username
-    private static final String PASSWORD = "Simra2009#"; // Your DB password
+    private static String getEnvOrDefault(String key, String defaultValue) {
+        String value = System.getenv(key);
+        return (value != null && !value.isEmpty()) ? value : defaultValue;
+    }
+
+    private static final String HOST = getEnvOrDefault("DB_HOST", "localhost");
+    private static final String PORT = getEnvOrDefault("DB_PORT", "3306");
+    private static final String NAME = getEnvOrDefault("DB_NAME", "ecommerce");
+    private static final String USER = getEnvOrDefault("DB_USER", "root");
+    private static final String PASSWORD = getEnvOrDefault("DB_PASSWORD", "");
+    private static final String URL = "jdbc:mysql://" + HOST + ":" + PORT + "/" + NAME
+            + "?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC";
 
     // Method to establish and return a database connection
     public static Connection getConnection() throws SQLException {

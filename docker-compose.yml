@@ -4,14 +4,19 @@ services:
     image: mysql:8.0
     container_name: shopmate-db
     environment:
-      MYSQL_ROOT_PASSWORD: root
-      MYSQL_DATABASE: shopmate
-      MYSQL_USER: shopuser
-      MYSQL_PASSWORD: shoppass
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-shopmate}
+      MYSQL_USER: ${MYSQL_USER:-shopuser}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-shoppass}
     ports:
       - "3307:3306"
     volumes:
       - ./sql/init.sql:/docker-entrypoint-initdb.d/init.sql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-p${MYSQL_ROOT_PASSWORD:-root}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
 
   app:
     build: .
@@ -19,4 +24,11 @@ services:
     ports:
       - "8080:8080"
     depends_on:
-      - db
+      db:
+        condition: service_healthy
+    environment:
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_NAME: ${MYSQL_DATABASE:-shopmate}
+      DB_USER: ${MYSQL_USER:-shopuser}
+      DB_PASSWORD: ${MYSQL_PASSWORD:-shoppass}

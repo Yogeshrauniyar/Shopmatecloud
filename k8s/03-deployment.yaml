@@ -1,0 +1,40 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: shopmate
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: shopmate
+  template:
+    metadata:
+      labels:
+        app: shopmate
+    spec:
+      containers:
+      - name: app
+        image: ghcr.io/yogeshrauniyar/shopmate:latest
+        ports:
+        - containerPort: 8080
+        envFrom:
+        - configMapRef:
+            name: shopmate-config
+        - secretRef:
+            name: shopmate-db-secret
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: 8080
+          initialDelaySeconds: 20
+          periodSeconds: 10
+          failureThreshold: 6
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 8080
+          initialDelaySeconds: 30
+          periodSeconds: 20
+          failureThreshold: 3
+
+
